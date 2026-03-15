@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  role         String   // 'admin' | 'teacher'
+  passwordHash String
+  reportRequests ReportRequest[]
+}
+
+model Student {
+  id          String     @id @default(uuid())
+  firstName   String
+  lastName    String
+  fullName    String
+  identifier  String?    @unique
+  gradeLevel  String
+  group       String
+  enrollments Enrollment[]
+  indicators  Indicator[]
+  reportRequests ReportRequest[]
+}
+
+model Teacher {
+  id    String @id @default(uuid())
+  name  String
+  email String @unique
+}
+
+model Subject {
+  id          String       @id @default(uuid())
+  name        String
+  code        String?
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id          String   @id @default(uuid())
+  student     Student  @relation(fields: [studentId], references: [id])
+  studentId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id])
+  subjectId   String
+  academicYear String
+  grades      Grade[]
+}
+
+model Grade {
+  id           String      @id @default(uuid())
+  enrollment   Enrollment  @relation(fields: [enrollmentId], references: [id])
+  enrollmentId String
+  term         String
+  numericValue Float?
+  textValue    String?
+}
+
+model Indicator {
+  id        String   @id @default(uuid())
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String
+  name      String
+  value     String
+  term      String?
+}
+
+model ReportTemplate {
+  id          String          @id @default(uuid())
+  name        String
+  type        String          // 'report' | 'letter'
+  language    String
+  body        String
+  description String?
+  requests    ReportRequest[]
+}
+
+model ReportRequest {
+  id              String          @id @default(uuid())
+  requestedByUser User?           @relation(fields: [requestedByUserId], references: [id])
+  requestedByUserId String?
+  student         Student?        @relation(fields: [studentId], references: [id])
+  studentId       String?
+  group           String?
+  template        ReportTemplate? @relation(fields: [templateId], references: [id])
+  templateId      String?
+  mode            String          // 'from_db' | 'free'
+  createdAt       DateTime        @default(now())
+  status          String          // 'pending' | 'completed' | 'failed'
+  generatedReport GeneratedReport?
+}
+
+model GeneratedReport {
+  id             String        @id @default(uuid())
+  reportRequest  ReportRequest @relation(fields: [reportRequestId], references: [id])
+  reportRequestId String       @unique
+  content        String
+  modelName      String
+  createdAt      DateTime      @default(now())
+}
+

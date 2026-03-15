@@ -1,0 +1,17 @@
+{
+  "name": "generador-informes-cartas-academicas",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:frontend": "npm --workspace apps/frontend run dev",
+    "dev:backend": "npm --workspace apps/backend run start:dev",
+    "dev": "npm run dev:backend && npm run dev:frontend",
+    "lint": "npm run lint --workspaces",
+    "build": "npm run build --workspaces"
+  }
+}
+
