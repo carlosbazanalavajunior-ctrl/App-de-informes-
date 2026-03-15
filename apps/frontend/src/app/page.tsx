@@ -5,6 +5,9 @@ import { FormEvent, useState } from "react";
 type ReportType = "report" | "letter";
 type Tab = "free" | "uploadData" | "uploadDocs";
 
+const API_BASE =
+  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000/api";
+
 export default function Home() {
   const [type, setType] = useState<ReportType>("report");
   const [language, setLanguage] = useState("es");
@@ -26,24 +29,21 @@ export default function Home() {
     setResult(null);
 
     try {
-      const res = await fetch(
-        process.env.NEXT_PUBLIC_BACKEND_URL ??
-          "http://localhost:4000/api/reports/generate-free",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            type,
-            language,
-            context,
-            instructions: instructions || undefined,
-          }),
-        }
-      );
+      const res = await fetch(`${API_BASE}/reports/generate-free`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type,
+          language,
+          context,
+          instructions: instructions || undefined,
+        }),
+      });
 
       const json = await res.json();
+
       if (!res.ok || json.error) {
         throw new Error(json.error?.message ?? "Error al generar el informe");
       }
@@ -70,15 +70,13 @@ export default function Home() {
     formData.append("file", file);
 
     try {
-      const res = await fetch(
-        "http://localhost:4000/api/students/import",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const res = await fetch(`${API_BASE}/students/import`, {
+        method: "POST",
+        body: formData,
+      });
 
       const json = await res.json();
+
       if (!res.ok || json.error) {
         throw new Error(
           json.error?.message ??
@@ -91,6 +89,43 @@ export default function Home() {
       );
     } catch (err: any) {
       setError(err.message ?? "Error inesperado al subir el archivo.");
+    }
+  };
+
+  const handleUploadDocs = async (e: FormEvent) => {
+    e.preventDefault();
+    setDocStatus(null);
+    setError(null);
+
+    if (!docFiles.length) {
+      setError("Selecciona uno o varios PDF/Word antes de subir.");
+      return;
+    }
+
+    const formData = new FormData();
+    docFiles.forEach((f) => formData.append("files", f));
+
+    try {
+      const res = await fetch(`${API_BASE}/documents/upload`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const json = await res.json();
+
+      if (!res.ok || json.error) {
+        throw new Error(
+          json.error?.message ?? "Error al subir y registrar el documento."
+        );
+      }
+
+      setDocStatus(
+        `Documentos registrados: ${json.data.count}. Más adelante se usará su contenido para generar informes.`
+      );
+    } catch (err: any) {
+      setError(
+        err.message ?? "Error inesperado al subir el documento de referencia."
+      );
     }
   };
 
@@ -123,6 +158,8 @@ export default function Home() {
             background: "#e5e7eb",
             padding: 4,
             marginBottom: "1rem",
+            flexWrap: "wrap",
+            gap: 4,
           }}
         >
           <button
@@ -140,6 +177,7 @@ export default function Home() {
           >
             Generación libre
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("uploadData")}
@@ -155,6 +193,7 @@ export default function Home() {
           >
             Subir datos (CSV)
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("uploadDocs")}
@@ -185,109 +224,110 @@ export default function Home() {
                 "0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.1)",
             }}
           >
-          <div style={{ display: "flex", gap: "1rem" }}>
-            <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <label
+                  style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
+                >
+                  Tipo
+                </label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as ReportType)}
+                  style={{
+                    width: "100%",
+                    padding: "0.5rem",
+                    borderRadius: 8,
+                    border: "1px solid #d0d7e2",
+                  }}
+                >
+                  <option value="report">Informe</option>
+                  <option value="letter">Carta</option>
+                </select>
+              </div>
+
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <label
+                  style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
+                >
+                  Idioma
+                </label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "0.5rem",
+                    borderRadius: 8,
+                    border: "1px solid #d0d7e2",
+                  }}
+                >
+                  <option value="es">Español</option>
+                  <option value="en">Inglés</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
               <label
                 style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
               >
-                Tipo
+                Contexto académico
               </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as ReportType)}
+              <textarea
+                value={context}
+                onChange={(e) => setContext(e.target.value)}
+                required
+                rows={6}
+                placeholder="Describe al estudiante/grupo, curso, fortalezas, dificultades, etc."
                 style={{
                   width: "100%",
                   padding: "0.5rem",
                   borderRadius: 8,
                   border: "1px solid #d0d7e2",
+                  resize: "vertical",
                 }}
-              >
-                <option value="report">Informe</option>
-                <option value="letter">Carta</option>
-              </select>
+              />
             </div>
-            <div style={{ flex: 1 }}>
+
+            <div>
               <label
                 style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
               >
-                Idioma
+                Instrucciones (opcional)
               </label>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+              <textarea
+                value={instructions}
+                onChange={(e) => setInstructions(e.target.value)}
+                rows={4}
+                placeholder="Tono (formal/cercano), extensión, estructura (introducción, desarrollo, cierre)..."
                 style={{
                   width: "100%",
                   padding: "0.5rem",
                   borderRadius: 8,
                   border: "1px solid #d0d7e2",
+                  resize: "vertical",
                 }}
-              >
-                <option value="es">Español</option>
-                <option value="en">Inglés</option>
-              </select>
+              />
             </div>
-          </div>
 
-          <div>
-            <label
-              style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
-            >
-              Contexto académico
-            </label>
-            <textarea
-              value={context}
-              onChange={(e) => setContext(e.target.value)}
-              required
-              rows={6}
-              placeholder="Describe al estudiante/grupo, curso, fortalezas, dificultades, etc."
+            <button
+              type="submit"
+              disabled={loading}
               style={{
-                width: "100%",
-                padding: "0.5rem",
-                borderRadius: 8,
-                border: "1px solid #d0d7e2",
-                resize: "vertical",
+                padding: "0.75rem 1.5rem",
+                borderRadius: 999,
+                border: "none",
+                background: "#1d4ed8",
+                color: "#ffffff",
+                fontWeight: 600,
+                cursor: loading ? "default" : "pointer",
+                opacity: loading ? 0.7 : 1,
+                alignSelf: "flex-start",
               }}
-            />
-          </div>
-
-          <div>
-            <label
-              style={{ display: "block", fontWeight: 600, marginBottom: 4 }}
             >
-              Instrucciones (opcional)
-            </label>
-            <textarea
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              rows={4}
-              placeholder="Tono (formal/cercano), extensión, estructura (introducción, desarrollo, cierre)..."
-              style={{
-                width: "100%",
-                padding: "0.5rem",
-                borderRadius: 8,
-                border: "1px solid #d0d7e2",
-                resize: "vertical",
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              padding: "0.75rem 1.5rem",
-              borderRadius: 999,
-              border: "none",
-              background: "#1d4ed8",
-              color: "#ffffff",
-              fontWeight: 600,
-              cursor: loading ? "default" : "pointer",
-              opacity: loading ? 0.7 : 1,
-              alignSelf: "flex-start",
-            }}
-          >
-            {loading ? "Generando..." : "Generar texto"}
-          </button>
+              {loading ? "Generando..." : "Generar texto"}
+            </button>
 
             {error && (
               <p style={{ color: "#b91c1c", fontSize: "0.9rem" }}>{error}</p>
@@ -359,44 +399,7 @@ export default function Home() {
 
         {activeTab === "uploadDocs" && (
           <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setDocStatus(null);
-              setError(null);
-
-              if (!docFiles.length) {
-                setError("Selecciona uno o varios PDF/Word antes de subir.");
-                return;
-              }
-
-              const formData = new FormData();
-              docFiles.forEach((f) => formData.append("files", f));
-
-              try {
-                const res = await fetch(
-                  "http://localhost:4000/api/documents/upload",
-                  {
-                    method: "POST",
-                    body: formData,
-                  }
-                );
-                const json = await res.json();
-                if (!res.ok || json.error) {
-                  throw new Error(
-                    json.error?.message ??
-                      "Error al subir y registrar el documento."
-                  );
-                }
-                setDocStatus(
-                  `Documentos registrados: ${json.data.count}. Más adelante se usará su contenido para generar informes.`
-                );
-              } catch (err: any) {
-                setError(
-                  err.message ??
-                    "Error inesperado al subir el documento de referencia."
-                );
-              }
-            }}
+            onSubmit={handleUploadDocs}
             style={{
               display: "grid",
               gap: "1rem",
@@ -428,8 +431,7 @@ export default function Home() {
               <p style={{ fontSize: "0.85rem", color: "#6b7280" }}>
                 Puedes subir varios documentos a la vez. Servirán como base de
                 conocimiento (reglamentos, programaciones, plantillas largas)
-                para que la app redacte informes en coherencia con su
-                contenido.
+                para que la app redacte informes en coherencia con su contenido.
               </p>
             </div>
 
