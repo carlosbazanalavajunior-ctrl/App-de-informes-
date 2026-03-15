@@ -43,7 +43,6 @@ export default function Home() {
       });
 
       const json = await res.json();
-
       if (!res.ok || json.error) {
         throw new Error(json.error?.message ?? "Error al generar el informe");
       }
@@ -76,7 +75,6 @@ export default function Home() {
       });
 
       const json = await res.json();
-
       if (!res.ok || json.error) {
         throw new Error(
           json.error?.message ??
@@ -112,7 +110,6 @@ export default function Home() {
       });
 
       const json = await res.json();
-
       if (!res.ok || json.error) {
         throw new Error(
           json.error?.message ?? "Error al subir y registrar el documento."
@@ -177,7 +174,6 @@ export default function Home() {
           >
             Generación libre
           </button>
-
           <button
             type="button"
             onClick={() => setActiveTab("uploadData")}
@@ -193,7 +189,6 @@ export default function Home() {
           >
             Subir datos (CSV)
           </button>
-
           <button
             type="button"
             onClick={() => setActiveTab("uploadDocs")}
@@ -421,17 +416,15 @@ export default function Home() {
                 accept=".pdf,.doc,.docx"
                 multiple
                 onChange={(e) => {
-                  const files = e.target.files
-                    ? Array.from(e.target.files)
-                    : [];
+                  const files = e.target.files ? Array.from(e.target.files) : [];
                   setDocFiles(files);
                   setDocStatus(null);
                 }}
               />
               <p style={{ fontSize: "0.85rem", color: "#6b7280" }}>
                 Puedes subir varios documentos a la vez. Servirán como base de
-                conocimiento (reglamentos, programaciones, plantillas largas)
-                para que la app redacte informes en coherencia con su contenido.
+                conocimiento para que la app redacte informes en coherencia con
+                su contenido.
               </p>
             </div>
 
